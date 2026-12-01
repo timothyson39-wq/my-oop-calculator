@@ -20,4 +20,6 @@ Working notes for review. The predictions below describe the behavior each check
 
 ## Revision checks
 
+- I installed the dependencies and ran the tests in WSL. All 74 tests passed locally with 100% coverage. GitHub Actions showed that Python 3.14 used different wording for division by zero. I updated the calculator to use a consistent message, and all four Python versions passed on GitHub Actions for commit da54f4b.
+
 The prerequisite source tree matches GitHub commit `f60a200ef16fca8f484ce195bf5209ae599cf7a8`. Verify the submitted revision with `git rev-parse HEAD` and compare it with the workflow run in GitHub Actions. Record that run alongside your submission.
