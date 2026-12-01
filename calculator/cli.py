@@ -1,7 +1,6 @@
 from math import isfinite
 
-from calculator.calculation import Calculation
-from calculator.operations import Operations
+from calculator.factory import CalculationFactory
 from calculator.history import History
 
 
@@ -39,7 +38,7 @@ def read_number(prompt: str) -> float:
 
 def run() -> None:
     history = History()
-    operations = {"add": Operations.add, "subtract": Operations.subtract}
+    operations = {"add", "subtract"}
     print('OOP Calculator\n\nType "help" for commands.')
     while True:
         try:
@@ -50,7 +49,7 @@ def run() -> None:
                 try:
                     a = read_number("First number: ")
                     b = read_number("Second number: ")
-                    calculation = Calculation(a, b, operations[command])
+                    calculation = CalculationFactory.create(command, a, b)
                     result = calculation.get_result()
                 except ValueError:
                     print("Invalid number or result. Please use finite numbers.")
