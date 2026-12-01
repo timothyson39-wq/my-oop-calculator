@@ -59,3 +59,16 @@ def test_module_entrypoint(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda _: "exit")
     runpy.run_module("calculator", run_name="__main__")
     assert capsys.readouterr().out.endswith("Goodbye!\n")
+
+def test_csv_requests_and_recovery(monkeypatch, capsys, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "valid.csv").write_text("value\n2\n4\n6\n", encoding="utf-8")
+    (tmp_path / "broken.csv").write_text('value\n"2\n', encoding="utf-8")
+    output = session(monkeypatch, capsys, [
+        "csv", "csv add valid.csv", "csv mean valid.csv extra",
+        "csv mean missing.csv", "csv mean broken.csv", "history",
+        "csv mean valid.csv", "csv stddev valid.csv ddof=0", "exit",
+    ])
+    assert output.count("Error:") == 5
+    assert "History is empty." in output
+    assert "Result: 4.0000\nResult: 1.6330\nGoodbye!" in output

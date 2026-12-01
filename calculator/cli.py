@@ -1,12 +1,14 @@
 from calculator.commands import CalculateCommand, ClearHistoryCommand, HelpCommand, HistoryCommand
 from calculator.factory import CalculationFactory
+from calculator.inputs import read_csv_values
 from calculator.session import CalculatorSession
 
 
 HELP = """Commands:
   add A B, subtract A B, multiply A B, divide A B
   square A, sqrt A, power A [exponent=N]
-  sum A [B ...]
+  sum A [B ...], mean A [B ...], stddev A B [...] [ddof=0|1]
+  csv mean PATH, csv stddev PATH [ddof=0|1]
   history, clear, help, exit"""
 
 
@@ -26,7 +28,21 @@ def parse_arguments(tokens):
     return values, options
 
 
+def make_csv_calculation(arguments):
+    if len(arguments) < 2:
+        raise ValueError("Use csv mean PATH or csv stddev PATH [ddof=0|1].")
+    name, path, *settings = arguments
+    if name.lower() not in ("mean", "stddev"):
+        raise ValueError("CSV supports mean and stddev.")
+    values, options = parse_arguments(settings)
+    if values:
+        raise ValueError("Use a single CSV path without spaces.")
+    return CalculationFactory.create(name, *read_csv_values(path), **options)
+
+
 def make_command(session, name, arguments):
+    if name == "csv":
+        return CalculateCommand(session, make_csv_calculation(arguments))
     actions = {
         "history": lambda: HistoryCommand(session),
         "clear": lambda: ClearHistoryCommand(session),
@@ -58,6 +74,6 @@ def run():
         except (EOFError, KeyboardInterrupt):
             print()
             break
-        except (ValueError, ZeroDivisionError, OverflowError) as error:
+        except (OSError, ValueError, ZeroDivisionError, OverflowError) as error:
             print(f"Error: {error}")
     print("Goodbye!")

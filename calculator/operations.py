@@ -1,5 +1,7 @@
 from math import pow, sqrt
 
+from calculator import statistics
+
 
 class Operations:
     @staticmethod
@@ -33,3 +35,11 @@ class Operations:
     @staticmethod
     def sum(*values):
         return sum(values)
+
+    @staticmethod
+    def mean(*values):
+        return statistics.mean(values)
+
+    @staticmethod
+    def stddev(*values, ddof=1):
+        return statistics.standard_deviation(values, ddof=ddof)

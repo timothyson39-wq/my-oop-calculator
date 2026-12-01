@@ -15,6 +15,8 @@ class CalculationFactory:
         "sqrt": (Operations.sqrt, 1, 1, ()),
         "power": (Operations.power, 1, 1, ("exponent",)),
         "sum": (Operations.sum, 1, inf, ()),
+        "mean": (Operations.mean, 1, inf, ()),
+        "stddev": (Operations.stddev, 2, inf, ("ddof",)),
     }
 
     @classmethod
@@ -30,4 +32,8 @@ class CalculationFactory:
         if unknown:
             raise ValueError(f"Unsupported setting: {min(unknown)}.")
         settings = dict(zip(options, numeric_values(options.values()), strict=True))
+        if "ddof" in settings:
+            if settings["ddof"] not in (0, 1):
+                raise ValueError("ddof must be 0 or 1.")
+            settings["ddof"] = int(settings["ddof"])
         return Calculation(values, operation, **settings)
