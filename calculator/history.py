@@ -13,7 +13,5 @@ class History:
     def get_history(self):
         return self._entries.copy()
 
-    def remove(self, index):
-        if index < 0 or index >= len(self._entries):
-            raise IndexError("Calculation does not exist.")
-        return self._entries.pop(index)
+    def clear(self):
+        self._entries.clear()

@@ -1,83 +1,63 @@
-from math import isfinite
-
+from calculator.commands import CalculateCommand, ClearHistoryCommand, HelpCommand, HistoryCommand
 from calculator.factory import CalculationFactory
-from calculator.history import History
+from calculator.session import CalculatorSession
 
 
 HELP = """Commands:
-  add       Add two numbers
-  subtract  Subtract the second number from the first
-  history   Show this session's calculations
-  remove    Remove a calculation by its displayed number
-  help      Show available commands
-  exit      Exit the calculator"""
+  add A B, subtract A B, multiply A B, divide A B
+  square A, sqrt A, power A [exponent=N]
+  sum A [B ...]
+  history, clear, help, exit"""
 
 
-def describe(entry) -> str:
-    calculation, result = entry
-    a, b = calculation.values
-    return (
-        f"{calculation.operation.__name__.capitalize()}: "
-        f"{a:g}, {b:g} = {result:g}"
-    )
+def parse_arguments(tokens):
+    values = []
+    options = {}
+    for token in tokens:
+        key, equals, value = token.partition("=")
+        if not equals:
+            values.append(token)
+            continue
+        if not key or not value or "=" in value:
+            raise ValueError(f"Invalid setting: {token}.")
+        if key in options:
+            raise ValueError(f"Duplicate setting: {key}.")
+        options[key] = value
+    return values, options
 
 
-def show_history(history: History) -> None:
-    calculations = history.get_history()
-    if not calculations:
-        print("No calculations in history.")
-        return
-    print("Calculation History\n")
-    for number, calculation in enumerate(calculations, start=1):
-        print(f"{number}. {describe(calculation)}")
+def make_command(session, name, arguments):
+    actions = {
+        "history": lambda: HistoryCommand(session),
+        "clear": lambda: ClearHistoryCommand(session),
+        "help": lambda: HelpCommand(HELP),
+    }
+    if name in actions:
+        if arguments:
+            raise ValueError(f"{name} does not accept arguments.")
+        return actions[name]()
+    values, options = parse_arguments(arguments)
+    calculation = CalculationFactory.create(name, *values, **options)
+    return CalculateCommand(session, calculation)
 
-def read_number(prompt: str) -> float:
-    number = float(input(prompt))
-    if not isfinite(number):
-        raise ValueError("A finite number is required.")
-    return number
 
-def run() -> None:
-    history = History()
-    operations = {"add", "subtract"}
-    print('OOP Calculator\n\nType "help" for commands.')
+def run():
+    session = CalculatorSession()
     while True:
         try:
-            command = input("> ").strip().lower()
-            if command == "exit":
+            tokens = input("> ").split()
+            if not tokens:
+                raise ValueError("Enter a command.")
+            name, *arguments = tokens
+            name = name.lower()
+            if name == "exit":
+                if arguments:
+                    raise ValueError("exit does not accept arguments.")
                 break
-            if command in operations:
-                try:
-                    a = read_number("First number: ")
-                    b = read_number("Second number: ")
-                    calculation = CalculationFactory.create(command, a, b)
-                    result = calculation.get_result()
-                except ValueError:
-                    print("Invalid number or result. Please use finite numbers.")
-                    continue
-                history.add(calculation, result)
-            
-                print(f"Result: {result:g}")
-            elif command == "history":
-                show_history(history)
-            elif command == "remove":
-                show_history(history)
-                if not history.get_history():
-                    continue
-                try:
-                    number = int(input("Enter calculation number to remove: "))
-                    removed = history.remove(number - 1)
-                except ValueError:
-                    print("Please enter a whole calculation number.")
-                except IndexError:
-                    print("Calculation does not exist.")
-                else:
-                    print(f"Removed: {describe(removed)}")
-            elif command == "help":
-                print(HELP)
-            else:
-                print('Unknown command.\nType "help" for available commands.')
+            print(make_command(session, name, arguments).execute())
         except (EOFError, KeyboardInterrupt):
             print()
             break
+        except (ValueError, ZeroDivisionError, OverflowError) as error:
+            print(f"Error: {error}")
     print("Goodbye!")
