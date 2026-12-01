@@ -1,3 +1,6 @@
+from math import pow, sqrt
+
+
 class Operations:
     @staticmethod
     def add(a, b):
@@ -14,3 +17,19 @@ class Operations:
     @staticmethod
     def divide(a, b):
         return a / b
+
+    @staticmethod
+    def square(value):
+        return value * value
+
+    @staticmethod
+    def sqrt(value):
+        return sqrt(value)
+
+    @staticmethod
+    def power(value, *, exponent=2):
+        return pow(value, exponent)
+
+    @staticmethod
+    def sum(*values):
+        return sum(values)

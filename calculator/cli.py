@@ -15,9 +15,10 @@ HELP = """Commands:
 
 def describe(entry) -> str:
     calculation, result = entry
+    a, b = calculation.values
     return (
         f"{calculation.operation.__name__.capitalize()}: "
-        f"{calculation.a:g}, {calculation.b:g} = {result:g}"
+        f"{a:g}, {b:g} = {result:g}"
     )
 
 

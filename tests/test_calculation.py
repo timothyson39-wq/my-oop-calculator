@@ -18,7 +18,7 @@ from calculator.operations import Operations
     (Operations.divide, 7, 2, 3.5),
 ])
 def test_arithmetic(operation, a, b, expected):
-    assert Calculation(a, b, operation).get_result() == pytest.approx(expected)
+    assert Calculation((a, b), operation).get_result() == pytest.approx(expected)
 
 
 def test_construction_defers_operation():
@@ -28,8 +28,8 @@ def test_construction_defers_operation():
         calls.append((a, b))
         return a + b
 
-    calculation = Calculation("2", "3", record)
-    other = Calculation(7, 1, Operations.subtract)
+    calculation = Calculation(("2", "3"), record)
+    other = Calculation((7, 1), Operations.subtract)
     assert calls == []
     assert other.get_result() == 6
     assert calculation.get_result() == 5
@@ -37,7 +37,7 @@ def test_construction_defers_operation():
 
 
 def test_division_fails_during_execution():
-    calculation = Calculation(1, 0, Operations.divide)
+    calculation = Calculation((1, 0), Operations.divide)
     with pytest.raises(ZeroDivisionError):
         calculation.get_result()
 
@@ -45,9 +45,9 @@ def test_division_fails_during_execution():
 @pytest.mark.parametrize("value", ["NaN", "inf", None, "word", 10 ** 400])
 def test_invalid_operand(value):
     with pytest.raises(ValueError, match="finite"):
-        Calculation(value, 1, Operations.add)
+        Calculation((value, 1), Operations.add)
 
 
 def test_nonfinite_result():
     with pytest.raises(ValueError, match="range"):
-        Calculation(1e308, 1e308, Operations.multiply).get_result()
+        Calculation((1e308, 1e308), Operations.multiply).get_result()
