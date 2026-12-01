@@ -18,6 +18,8 @@ class Operations:
 
     @staticmethod
     def divide(a, b):
+        if b == 0:
+            raise ZeroDivisionError("float division by zero")
         return a / b
 
     @staticmethod
