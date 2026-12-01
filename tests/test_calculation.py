@@ -1,72 +1,53 @@
 import pytest
 
-from calculator.calculation import Add, Calculation, Subtract
+from calculator.calculation import Calculation
+from calculator.operations import Operations
 
 
-def test_add():
-    calculation = Add(10, 5)
-    result = calculation.get_result()
-    assert result == 15
-
-def test_instances_have_their_own_operands():
-    first = Add(10, 5)
-    second = Add(100, 50)
-    first.a = 20
-    assert first.get_result() == 25
-    assert second.a == 100
-    assert second.b == 50
-    assert second.get_result() == 150
-
-def test_negative_operand():
-    assert Add(-10, 5).get_result() == -5
-
-def test_zero_operands():
-    assert Add(0, 0).get_result() == 0
-
-def test_subtract():
-    assert Subtract(20, 7).get_result() == 13
-
-def test_subtract_can_return_a_negative_result():
-    assert Subtract(5, 10).get_result() == -5
-
-def test_calculation_is_abstract():
-    with pytest.raises(TypeError):
-        Calculation(10, 5)
-
-def test_polymorphism():
-    calculations = [Add(10, 5), Subtract(20, 7)]
-    results = []
-    for calculation in calculations:
-        
-        results.append(calculation.get_result())
-    assert results == [15, 13]
-
-#
-def test_three_calculations_polymorphically():
-    calculations = [
-        Add(3, 7),
-        Subtract(4, 10),
-        Add(20, 5),
-    ]
-
-    results = []
-
-    for calculation in calculations:
-        results.append(calculation.get_result())
-
-    assert results == [10, -6, 25]
-
-def test_decimal_addition():
-    assert Add(0.1, 0.2).get_result() == pytest.approx(0.3)
+@pytest.mark.parametrize("operation,a,b,expected", [
+    (Operations.add, 10, 5, 15),
+    (Operations.add, -10, 5, -5),
+    (Operations.add, 0, 0, 0),
+    (Operations.add, 0.1, 0.2, 0.3),
+    (Operations.subtract, 20, 7, 13),
+    (Operations.subtract, 5, 10, -5),
+    (Operations.subtract, 1.5, 0.25, 1.25),
+    (Operations.subtract, -10, -5, -5),
+    (Operations.subtract, 0, 0, 0),
+    (Operations.multiply, 3, 4, 12),
+    (Operations.divide, 7, 2, 3.5),
+])
+def test_arithmetic(operation, a, b, expected):
+    assert Calculation(a, b, operation).get_result() == pytest.approx(expected)
 
 
-def test_decimal_subtraction():
-    assert Subtract(1.5, 0.25).get_result() == 1.25
+def test_construction_defers_operation():
+    calls = []
+
+    def record(a, b):
+        calls.append((a, b))
+        return a + b
+
+    calculation = Calculation("2", "3", record)
+    other = Calculation(7, 1, Operations.subtract)
+    assert calls == []
+    assert other.get_result() == 6
+    assert calculation.get_result() == 5
+    assert calls == [(2.0, 3.0)]
 
 
-def test_subtract_two_negative_operands():
-    assert Subtract(-10, -5).get_result() == -5
+def test_division_fails_during_execution():
+    calculation = Calculation(1, 0, Operations.divide)
+    with pytest.raises(ZeroDivisionError):
+        calculation.get_result()
 
 
-def test_subtract_zero_operands():
-    assert Subtract(0, 0).get_result() == 0
+@pytest.mark.parametrize("value", ["NaN", "inf", None, "word", 10 ** 400])
+def test_invalid_operand(value):
+    with pytest.raises(ValueError, match="finite"):
+        Calculation(value, 1, Operations.add)
+
+
+def test_nonfinite_result():
+    with pytest.raises(ValueError, match="range"):
+        Calculation(1e308, 1e308, Operations.multiply).get_result()

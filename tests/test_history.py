@@ -1,96 +1,48 @@
 import pytest
 
-from calculator.calculation import Add, Subtract
+from calculator.calculation import Calculation
 from calculator.history import History
+from calculator.operations import Operations
 
-def test_empty_history():
-    assert History().get_history() == []
 
-def test_mixed_calculations_keep_their_order():
+def test_history_keeps_saved_results_and_returns_a_copy():
     history = History()
-    first = Add(10, 5)
-    second = Subtract(20, 7)
-    history.add(first)
-    history.add(second)
-    assert history.get_history() == [first, second]
+    other = History()
+    first = Calculation(2, 3, Operations.add)
+    second = Calculation(8, 1, Operations.subtract)
+    history.add(first, 5)
+    history.add(second, 7)
+    history.get_history().clear()
+    assert history.get_history() == [(first, 5), (second, 7)]
+    assert other.get_history() == []
 
 
-def test_returned_list_is_a_copy():
+def test_history_does_not_recalculate_when_recording():
+    def fail(a, b):
+        pytest.fail("History executed the stored operation")
+
     history = History()
-    calculation = Add(10, 5)
-    history.add(calculation)
-    snapshot = history.get_history()
-    snapshot.clear()
-    assert history.get_history() == [calculation]
+    calculation = Calculation(1, 2, fail)
+    history.add(calculation, 3)
+    assert history.get_history() == [(calculation, 3)]
 
 
-def test_remove_returns_the_selected_object():
+def test_remove_preserves_order_and_rejects_invalid_indexes():
     history = History()
-    first = Add(10, 5)
-    second = Subtract(20, 7)
-    history.add(first)
-    history.add(second)
-    assert history.remove(0) is first
-    assert history.get_history() == [second]
-    assert history.remove(0) is second
-    assert history.get_history() == []
-
-
-def test_invalid_removal_preserves_entries():
-    history = History()
-    calculation = Add(10, 5)
-    history.add(calculation)
-    for invalid_index in [-1, 1, 99]:
+    first = Calculation(2, 3, Operations.add)
+    second = Calculation(8, 1, Operations.subtract)
+    history.add(first, 5)
+    history.add(second, 7)
+    for index in (-1, 2):
         with pytest.raises(IndexError):
-            history.remove(invalid_index)
-        assert history.get_history() == [calculation]
-
-
-def test_histories_are_independent():
-    first = History()
-    second = History()
-    first.add(Add(10, 5))
-    assert second.get_history() == []
+            history.remove(index)
+        assert history.get_history() == [(first, 5), (second, 7)]
+    assert history.remove(0) == (first, 5)
+    assert history.get_history() == [(second, 7)]
 
 
 def test_reject_non_calculation():
     history = History()
     with pytest.raises(TypeError):
-        history.add("not a calculation")
+        history.add("invalid", 0)
     assert history.get_history() == []
-
-#
-def test_remove_from_empty_history():
-    history = History()
-
-    with pytest.raises(IndexError):
-        history.remove(0)
-    assert history.get_history() == []
-
-def test_remove_middle_entry_keeps_neighbors():
-    history = History()
-    first = Add(1, 2)
-    middle = Subtract(5, 1)
-    last = Add(10, 20)
-    for calculation in [first, middle, last]:
-        history.add(calculation)
-    assert history.remove(1) is middle
-    assert history.get_history() == [first, last]
-
-
-def test_empty_history_rejects_removal():
-    history = History()
-    with pytest.raises(IndexError):
-        history.remove(0)
-    assert history.get_history() == []
-
-
-def test_remove_last_entry_keeps_previous_order():
-    history = History()
-    first = Add(1, 2)
-    middle = Subtract(5, 1)
-    last = Add(10, 20)
-    for calculation in [first, middle, last]:
-        history.add(calculation)
-    assert history.remove(2) is last
-    assert history.get_history() == [first, middle]

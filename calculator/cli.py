@@ -1,6 +1,7 @@
 from math import isfinite
 
-from calculator.calculation import Add, Calculation, Subtract
+from calculator.calculation import Calculation
+from calculator.operations import Operations
 from calculator.history import History
 
 
@@ -13,10 +14,11 @@ HELP = """Commands:
   exit      Exit the calculator"""
 
 
-def describe(calculation: Calculation) -> str:
+def describe(entry) -> str:
+    calculation, result = entry
     return (
-        f"{type(calculation).__name__}: "
-        f"{calculation.a:g}, {calculation.b:g} = {calculation.get_result():g}"
+        f"{calculation.operation.__name__.capitalize()}: "
+        f"{calculation.a:g}, {calculation.b:g} = {result:g}"
     )
 
 
@@ -37,7 +39,7 @@ def read_number(prompt: str) -> float:
 
 def run() -> None:
     history = History()
-    operations = {"add": Add, "subtract": Subtract}
+    operations = {"add": Operations.add, "subtract": Operations.subtract}
     print('OOP Calculator\n\nType "help" for commands.')
     while True:
         try:
@@ -48,16 +50,12 @@ def run() -> None:
                 try:
                     a = read_number("First number: ")
                     b = read_number("Second number: ")
-                    operation_class = operations[command]
-                    #History does not need any arithmetic logic because calculation classes are already responsible for it. history only manages calculation objects by storing, retrieving, and removing them
-                    calculation = operation_class(a, b) 
+                    calculation = Calculation(a, b, operations[command])
                     result = calculation.get_result()
-                    if not isfinite(result):
-                        raise ValueError("Result is outside the supported range.")
                 except ValueError:
                     print("Invalid number or result. Please use finite numbers.")
                     continue
-                history.add(calculation)
+                history.add(calculation, result)
             
                 print(f"Result: {result:g}")
             elif command == "history":
